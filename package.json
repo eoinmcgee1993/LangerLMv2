@@ -1,0 +1,13 @@
+{
+  "name": "langer-language-model",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Langer Language Model - Cork AI Chat",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "@netlify/functions": "^3.0.0",
+    "openai": "^4.85.4"
+  }
+}

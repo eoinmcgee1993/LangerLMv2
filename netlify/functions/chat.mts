@@ -1,11 +1,5 @@
 import OpenAI from "openai";
-
-const openai = new OpenAI({
-  apiKey: Netlify.env.get("OPENAI_API_KEY"),
-});
-
-const CHAT_MODEL = Netlify.env.get("OPENAI_MODEL") || "gpt-5.6-luna";
-const MAX_HISTORY_TURNS = 12;
+import type { Context, Config } from "@netlify/functions";
 
 const BASE_SYSTEM_PROMPT = `
 You are the Langer Language Model, or LLM for short. You were spiritually engineered in Cork, Ireland, the Real Capital.
@@ -31,7 +25,7 @@ const MODE_MODIFIERS = {
   spiders: "CURRENT MODE: NOT HERE TO FUCK SPIDERS. Maximum directness. Cut fluff. Prioritise execution and clarity."
 };
 
-export default async (req: Request) => {
+export default async (req: Request, context: Context) => {
   const cors = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type",
@@ -46,6 +40,19 @@ export default async (req: Request) => {
   }
 
   try {
+    const apiKey = Netlify.env.get("OPENAI_API_KEY");
+    const model = Netlify.env.get("OPENAI_MODEL") || "gpt-4o";
+
+    if (!apiKey) {
+      return new Response(JSON.stringify({ error: "OPENAI_API_KEY is not configured on the server." }), {
+        status: 500, headers: { ...cors, "Content-Type": "application/json" }
+      });
+    }
+
+    const openai = new OpenAI({
+      apiKey: apiKey,
+    });
+
     const body = await req.json();
     const messages = Array.isArray(body?.messages) ? body.messages : [];
     const mode = typeof body?.mode === "string" ? body.mode : "langer";
@@ -68,7 +75,7 @@ export default async (req: Request) => {
         content: m.content.trim().slice(0, 4000)
       }))
       .filter((m: any) => m.content.length > 0)
-      .slice(-MAX_HISTORY_TURNS);
+      .slice(-12);
 
     if (!sanitized.length) {
       return new Response(JSON.stringify({ error: "No valid messages provided, feen!" }), {
@@ -79,7 +86,7 @@ export default async (req: Request) => {
     const modifier = MODE_MODIFIERS[mode as keyof typeof MODE_MODIFIERS] || MODE_MODIFIERS.langer;
 
     const completion = await openai.chat.completions.create({
-      model: CHAT_MODEL,
+      model: model,
       messages: [
         { role: "system", content: `${BASE_SYSTEM_PROMPT}\n\n${modifier}` },
         ...sanitized
@@ -94,11 +101,15 @@ export default async (req: Request) => {
       status: 200,
       headers: { ...cors, "Content-Type": "application/json" }
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error("Langer function error:", error);
-    return new Response(JSON.stringify({ error: "Something went banjaxed on the server, feen!" }), {
+    return new Response(JSON.stringify({ error: error?.message || "Something went banjaxed on the server, feen!" }), {
       status: 500,
       headers: { ...cors, "Content-Type": "application/json" }
     });
   }
+};
+
+export const config: Config = {
+  path: "/api/chat"
 };
