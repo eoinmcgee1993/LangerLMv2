@@ -1,10 +1,18 @@
 import OpenAI from "openai";
+import type { Config, Context } from "@netlify/functions";
+
+const getEnv = (key: string): string | undefined => {
+  if (typeof Netlify !== "undefined" && Netlify.env) {
+    return Netlify.env.get(key) || process.env[key];
+  }
+  return process.env[key];
+};
 
 const openai = new OpenAI({
-  apiKey: Netlify.env.get("OPENAI_API_KEY"),
+  apiKey: getEnv("OPENAI_API_KEY"),
 });
 
-const CHAT_MODEL = Netlify.env.get("OPENAI_MODEL") || "gpt-5.6-luna";
+const CHAT_MODEL = getEnv("OPENAI_MODEL") || "gpt-4o";
 const MAX_HISTORY_TURNS = 12;
 
 const BASE_SYSTEM_PROMPT = `
@@ -31,14 +39,14 @@ const MODE_MODIFIERS = {
   spiders: "CURRENT MODE: NOT HERE TO FUCK SPIDERS. Maximum directness. Cut fluff. Prioritise execution and clarity."
 };
 
-export default async (req: Request) => {
+export default async (req: Request, _context: Context) => {
   const cors = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Allow-Methods": "POST, OPTIONS"
   };
 
-  if (req.method === "OPTIONS") return new Response("", { status: 204, headers: cors });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method Not Allowed" }), {
       status: 405, headers: { ...cors, "Content-Type": "application/json" }
@@ -101,4 +109,8 @@ export default async (req: Request) => {
       headers: { ...cors, "Content-Type": "application/json" }
     });
   }
+};
+
+export const config: Config = {
+  path: "/api/chat",
 };
