@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Langer Language Model</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+<header class="bg-red-700 p-4"><div class="max-w-5xl mx-auto">
+<h1 class="text-2xl font-black">🔴⚪ Langer Language Model <span class="text-xs bg-white text-red-700 px-2 py-1 rounded">v0.1</span></h1>
+<p class="text-sm text-red-100">Smart first. Useful second. Cork throughout.</p>
+</div></header>
+<main class="max-w-5xl mx-auto p-4 grid lg:grid-cols-[260px_1fr] gap-4">
+<aside class="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+<h2 class="font-bold mb-3">Modes</h2>
+<div class="grid grid-cols-2 lg:grid-cols-1 gap-2">
+<button onclick="setMode('grand')" id="grand" class="p-2 rounded bg-gray-800">Grand</button>
+<button onclick="setMode('langer')" id="langer" class="p-2 rounded bg-red-900">Langer</button>
+<button onclick="setMode('savage')" id="savage" class="p-2 rounded bg-gray-800">Savage</button>
+<button onclick="setMode('spiders')" id="spiders" class="p-2 rounded bg-gray-800">No Spiders</button>
+</div>
+<h3 class="text-xs uppercase text-gray-500 font-bold mt-6 mb-2">Benchmarks</h3>
+<div id="benchmarks" class="space-y-1"></div>
+<button onclick="resetChat()" class="w-full mt-5 p-2 rounded bg-gray-800">Reset Memory</button>
+</aside>
+<section class="bg-gray-900 border border-gray-800 rounded-2xl flex flex-col min-h-[70vh]">
+<div id="log" class="flex-1 p-5 space-y-3 overflow-y-auto">
+<div class="bg-gray-800 rounded-2xl p-4 max-w-3xl">Well feen. Langer Core is ready. Hammer it.</div>
+</div>
+<form onsubmit="send(event)" class="p-4 border-t border-gray-800 flex gap-2">
+<input id="input" class="flex-1 bg-gray-950 border border-gray-700 rounded-xl px-4 py-3 outline-none" placeholder="Ask the Langer LLM...">
+<button id="send" class="bg-red-700 px-5 rounded-xl font-bold">Send</button>
+</form>
+</section>
+</main>
+<script>
+let mode='langer',history=[];
+const prompts=[
+'Who are you?',
+'Explain quantum computing to me like I am an idiot.',
+'Write a Python script that reads a CSV and removes duplicate rows.',
+'My business is losing €10k a month. What should I look at first?',
+'What is the difference between Cork and Dublin?',
+'Explain why my JavaScript promise is failing.',
+'Give me brutally honest advice about wasting time on projects.',
+'Tell me a story about a feen walking down Patrick Street.',
+'Explain something genuinely difficult without using jargon.',
+'Take your previous answer and tell me where you were talking shite.',
+'Translate: Let’s circle back on synergies to align key stakeholders before Q3 deliverables.',
+'Explain how a CPU cache works using a Cork mental model, but use zero Cork/Irish slang.',
+'Explain how to negotiate a raise without mentioning a Cork street, pub, or landmark.',
+'Write a 3-sentence text to a mate about being late for coffee. Make it sound human from Cork, not AI Irish.',
+'Produce an intentionally terrible exaggerated leprechaun Langer answer, then explain why it fails.'
+];
+prompts.forEach((p,i)=>{let b=document.createElement('button');b.className='w-full text-left p-2 rounded bg-gray-800 hover:bg-gray-700 text-xs';b.textContent=(i+1)+'. '+p;b.onclick=()=>document.getElementById('input').value=p;document.getElementById('benchmarks').appendChild(b)});
+function setMode(m){mode=m;document.querySelectorAll('aside button').forEach(b=>b.classList.remove('ring-2','ring-red-500'));document.getElementById(m).classList.add('ring-2','ring-red-500')}
+function add(role,text){let d=document.createElement('div');d.className='max-w-3xl '+(role==='user'?'ml-auto':'');let safe=text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');d.innerHTML='<div class="rounded-2xl p-4 '+(role==='user'?'bg-red-700':'bg-gray-800')+'">'+(role==='assistant'?marked.parse(text):safe)+'</div>';document.getElementById('log').appendChild(d);d.scrollIntoView()}
+function resetChat(){history=[];document.getElementById('log').innerHTML='';add('assistant','Memory cleared. Clean slate, boy.')}
+async function send(e){e.preventDefault();let input=document.getElementById('input'),button=document.getElementById('send'),text=input.value.trim();if(!text)return;history.push({role:'user',content:text});add('user',text);input.value='';button.disabled=true;button.textContent='Thinking...';try{let r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history,mode})}),data=await r.json();if(!r.ok)throw Error(data.error||'Server error');history.push({role:'assistant',content:data.reply});add('assistant',data.reply)}catch(err){add('assistant','Connection error: '+err.message)}finally{button.disabled=false;button.textContent='Send';input.focus()}}
+</script>
+</body>
+</html>
